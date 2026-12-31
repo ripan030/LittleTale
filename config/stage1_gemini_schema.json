@@ -1,0 +1,101 @@
+{
+      "type": "OBJECT",
+      "properties": {
+        "plan": {
+          "type": "OBJECT",
+          "properties": {
+            "already_told": { "type": "STRING" },
+            "problem_kind": { "type": "STRING", "enum": ["reaching", "crossing", "finding", "mending", "making", "sharing", "learning", "shy", "bored", "left_out"] },
+            "friend_kind": { "type": "STRING", "enum": ["frog", "bird", "fish", "rabbit", "tortoise", "squirrel", "butterfly", "elephant", "monkey", "moon", "star", "other"] },
+            "problem": { "type": "STRING" },
+            "cause": { "type": "STRING" },
+            "first_try": { "type": "STRING" },
+            "why_it_fails": { "type": "STRING" },
+            "fix_a": { "type": "STRING" },
+            "fix_b": { "type": "STRING" }
+          },
+          "required": ["already_told", "problem_kind", "friend_kind", "problem", "cause", "first_try", "why_it_fails", "fix_a", "fix_b"],
+          "propertyOrdering": ["already_told", "problem_kind", "friend_kind", "problem", "cause", "first_try", "why_it_fails", "fix_a", "fix_b"]
+        },
+        "title": { "type": "STRING" },
+        "characters": {
+          "type": "ARRAY",
+          "minItems": 2,
+          "maxItems": 4,
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "name": { "type": "STRING" },
+              "description": { "type": "STRING" }
+            },
+            "required": ["name", "description"],
+            "propertyOrdering": ["name", "description"]
+          }
+        },
+        "chapters": {
+          "type": "ARRAY",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "chapter_number": { "type": "INTEGER", "minimum": 1, "maximum": 2 },
+              "title": { "type": "STRING" },
+              "paragraphs": { "type": "ARRAY", "minItems": 2, "items": { "type": "STRING" } }
+            },
+            "required": ["chapter_number", "title", "paragraphs"],
+            "propertyOrdering": ["chapter_number", "title", "paragraphs"]
+          }
+        },
+        "interaction": {
+          "type": "OBJECT",
+          "properties": {
+            "question": { "type": "STRING" },
+            "choices": {
+              "type": "ARRAY",
+              "minItems": 2,
+              "maxItems": 2,
+              "items": {
+                "type": "OBJECT",
+                "properties": {
+                  "id": { "type": "STRING", "enum": ["A", "B"] },
+                  "text": { "type": "STRING" },
+                  "picture": { "type": "STRING", "enum": ["star", "stick", "rope", "ladder", "basket", "boat", "bridge", "net", "hat", "blanket", "box", "shovel", "gift", "song", "drum", "flower", "seed", "water", "food", "fruit", "leaf", "stone", "lamp", "map", "bell", "ball", "kite", "balloon", "heart", "call", "look", "wait"] },
+                  "branch_outline": {
+                    "type": "OBJECT",
+                    "properties": {
+                      "events": {
+                        "type": "ARRAY",
+                        "minItems": 3,
+                        "maxItems": 4,
+                        "items": { "type": "STRING" }
+                      },
+                      "ending_direction": { "type": "STRING" }
+                    },
+                    "required": ["events", "ending_direction"],
+                    "propertyOrdering": ["events", "ending_direction"]
+                  }
+                },
+                "required": ["id", "text", "picture", "branch_outline"],
+                "propertyOrdering": ["id", "text", "picture", "branch_outline"]
+              }
+            }
+          },
+          "required": ["question", "choices"],
+          "propertyOrdering": ["question", "choices"]
+        },
+        "story_summary": { "type": "STRING" },
+        "story_state": {
+          "type": "OBJECT",
+          "properties": {
+            "location": { "type": "STRING" },
+            "characters_present": { "type": "ARRAY", "items": { "type": "STRING" } },
+            "important_events": { "type": "ARRAY", "items": { "type": "STRING" } }
+          },
+          "required": ["location", "characters_present", "important_events"],
+          "propertyOrdering": ["location", "characters_present", "important_events"]
+        }
+      },
+      "required": ["plan", "title", "characters", "chapters", "interaction", "story_summary", "story_state"],
+      "propertyOrdering": ["plan", "title", "characters", "chapters", "interaction", "story_summary", "story_state"]
+}

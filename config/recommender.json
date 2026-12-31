@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "scorer": "counting",
+  "problem_kinds": ["reaching", "crossing", "finding", "mending", "making", "sharing",
+                    "learning", "shy", "bored", "left_out"],
+  "friend_kinds": ["frog", "bird", "fish", "rabbit", "tortoise", "squirrel", "butterfly",
+                   "elephant", "monkey", "moon", "star", "other"],
+  "theme_friends": {
+    "magical_forest": ["frog", "bird", "fish", "rabbit", "tortoise", "squirrel", "butterfly",
+                       "elephant", "monkey"],
+    "space_exploration": ["moon", "star", "bird", "rabbit", "other"]
+  },
+  "explore_one_in": 4,
+  "recent_stories": 3
+}

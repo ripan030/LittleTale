@@ -1,0 +1,9 @@
+{
+  "recipe_version": "v10",
+  "word_count_range": "80-120",
+  "safety_rules": [
+    "No frightening monsters, violence, or peril.",
+    "Nothing risky that a child could copy at home, such as climbing high, going into deep water, touching fire or sharp things, or eating something found on the ground. Plan a way that avoids it.",
+    "The mood stays warm and reassuring."
+  ]
+}

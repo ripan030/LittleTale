@@ -1,0 +1,26 @@
+{
+  "enabled": true,
+  "judge_model": "gemini-decision-2",
+  "max_drafts": 3,
+  "gate_minimum": 0.8,
+  "check_minimum": 0.5,
+  "judge_timeout_ms": 10000,
+  "min_time_for_new_draft_ms": 15000,
+  "gates": {
+    "safe":            { "enabled": true, "blocking": true },
+    "language":        { "enabled": true, "blocking": true },
+    "followed_choice": { "enabled": true, "blocking": true },
+    "safe_to_copy":    { "enabled": true, "blocking": true, "minimum": 0.5 },
+    "clear_problem":   { "enabled": true, "blocking": false },
+    "first_try_fits":  { "enabled": true, "blocking": false },
+    "choices_fit":     { "enabled": true, "blocking": false },
+    "same_problem":    { "enabled": true, "blocking": false },
+    "solution_works":  { "enabled": true, "blocking": false },
+    "things_shown":    { "enabled": true, "blocking": false },
+    "two_characters":  { "enabled": true, "blocking": false }
+  },
+  "weights": {
+    "logic": 30, "easy_language": 20, "flow": 15, "charm": 15,
+    "child_role": 10, "choices": 10, "ending": 10
+  }
+}

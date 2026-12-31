@@ -1,0 +1,23 @@
+#!/bin/sh
+# Only the public master may leave this computer. develop holds the private history.
+# Commits already pushed stay as they are: a push may only add to them.
+zero=0000000000000000000000000000000000000000
+refuse() { echo "pre-push: $1" >&2; exit 1; }
+while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_ref" = refs/heads/master ] && [ "$remote_ref" = refs/heads/master ] ||
+        refuse "only master may be pushed, not $local_ref -> $remote_ref"
+    ! git merge-base "$local_sha" refs/heads/develop >/dev/null 2>&1 ||
+        refuse "master shares history with develop (was it merged?)"
+    if [ "$remote_sha" = "$zero" ]; then
+        new=$local_sha
+    else
+        git merge-base --is-ancestor "$remote_sha" "$local_sha" 2>/dev/null ||
+            refuse "this would rewrite commits already pushed (or run git fetch first)"
+        new=$remote_sha..$local_sha
+    fi
+    [ -z "$(git rev-list --min-parents=2 "$new")" ] || refuse "master may not hold merge commits"
+    for commit in $(git rev-list "$new"); do
+        [ -z "$(git ls-tree --name-only "$commit" -- docs)" ] || refuse "docs/ is in commit $commit"
+    done
+done
+exit 0

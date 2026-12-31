@@ -1,0 +1,54 @@
+{
+      "type": "OBJECT",
+      "properties": {
+        "plan": {
+          "type": "OBJECT",
+          "properties": {
+            "problem": { "type": "STRING" },
+            "how_it_is_solved": { "type": "STRING" },
+            "chapter_3": { "type": "STRING" },
+            "chapter_4": { "type": "STRING" }
+          },
+          "required": ["problem", "how_it_is_solved", "chapter_3", "chapter_4"],
+          "propertyOrdering": ["problem", "how_it_is_solved", "chapter_3", "chapter_4"]
+        },
+        "chapters": {
+          "type": "ARRAY",
+          "minItems": 2,
+          "maxItems": 2,
+          "items": {
+            "type": "OBJECT",
+            "properties": {
+              "chapter_number": { "type": "INTEGER", "minimum": 3, "maximum": 4 },
+              "title": { "type": "STRING" },
+              "paragraphs": { "type": "ARRAY", "minItems": 2, "items": { "type": "STRING" } }
+            },
+            "required": ["chapter_number", "title", "paragraphs"],
+            "propertyOrdering": ["chapter_number", "title", "paragraphs"]
+          }
+        },
+        "story_summary": { "type": "STRING" },
+        "story_state": {
+          "type": "OBJECT",
+          "properties": {
+            "location": { "type": "STRING" },
+            "characters_present": { "type": "ARRAY", "items": { "type": "STRING" } },
+            "selected_path": { "type": "STRING", "enum": ["A", "B"] },
+            "important_events": { "type": "ARRAY", "items": { "type": "STRING" } }
+          },
+          "required": ["location", "characters_present", "selected_path", "important_events"],
+          "propertyOrdering": ["location", "characters_present", "selected_path", "important_events"]
+        },
+        "ending": {
+          "type": "OBJECT",
+          "properties": {
+            "type": { "type": "STRING", "enum": ["positive"] },
+            "description": { "type": "STRING" }
+          },
+          "required": ["type", "description"],
+          "propertyOrdering": ["type", "description"]
+        }
+      },
+      "required": ["plan", "chapters", "story_summary", "story_state", "ending"],
+      "propertyOrdering": ["plan", "chapters", "story_summary", "story_state", "ending"]
+}

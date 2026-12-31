@@ -1,0 +1,14 @@
+{
+  "magical_forest": {
+    "id": "magical_forest",
+    "display_name": "Magical Garden",
+    "setting_hint": "A happy green garden in India with a big mango tree, a small pond, and animals that can talk.",
+    "tone": "Gentle, happy, and a little magical"
+  },
+  "space_exploration": {
+    "id": "space_exploration",
+    "display_name": "Trip to the Moon",
+    "setting_hint": "A small, bright rocket that flies from an Indian home to a friendly moon and smiling stars.",
+    "tone": "Playful, happy, and calm"
+  }
+}

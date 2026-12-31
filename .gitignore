@@ -1,0 +1,10 @@
+.cache
+build
+tags
+cscope.out
+
+# Local secrets, such as API keys
+.env
+
+# Downloaded libraries: see tools/fetch_onnxruntime.sh
+third_party
