@@ -1,6 +1,8 @@
 # ✨ LittleTales
 
-**Every child deserves to be the hero of their own story.**
+![LittleTales: every child deserves to be the hero of their own story.](https://raw.githubusercontent.com/ripan030/LittleTale/master/posts/assets/banner.png)
+
+**LittleTales is a hobby project.**
 
 LittleTales is an AI-powered storytelling application that creates personalized, interactive stories for young children. Children become the protagonists of imaginative adventures, explore magical worlds, meet interesting characters, and make simple choices that shape how their stories unfold.
 
