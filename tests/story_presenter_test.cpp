@@ -67,7 +67,14 @@ public:
         ++calls;
         last_prompt = prompt;
         if (throws) throw std::runtime_error("boom");
-        if (errors.empty()) return dummy_.generate(prompt, stage);
+        if (errors.empty()) {
+            LLMResponse made = dummy_.generate(prompt, stage);
+            const auto at = made.raw_json_text.find(retitle);
+            if (!retitle.empty() && at != std::string::npos) {
+                made.raw_json_text.insert(at, prefix);
+            }
+            return made;
+        }
         LLMResponse response;
         response.error_kind = errors.front();
         response.error_message = "HTTP 500 secret body";
@@ -78,6 +85,8 @@ public:
 
     std::deque<LLMErrorKind> errors;
     bool throws = false;
+    std::string retitle;  // A title in the reply to put prefix before
+    std::string prefix;
     int calls = 0;
     std::string last_prompt;
 
@@ -244,6 +253,16 @@ TEST_F(StoryPresenterTest, FinishedStoryReplaysWithoutTheModelOrTheQuestion) {
     }
     EXPECT_EQ(view_.now(), "end");
     EXPECT_EQ(llm_.calls, calls);
+}
+
+TEST_F(StoryPresenterTest, AChapterNumberInTheTitleIsNotShownTwice) {
+    llm_.retitle = "The Whispering Trees";
+    for (const std::string prefix : {"Chapter 1: ", "chapter 1 - ", "Chapter 1\u2014"}) {
+        llm_.prefix = prefix;
+        ui_->startStory("magical_forest");
+        EXPECT_EQ(view_.page.chapter_title, "The Whispering Trees") << prefix;
+        ui_->goHome();
+    }
 }
 
 TEST_F(StoryPresenterTest, BackReturnsToEarlierPages) {
@@ -490,6 +509,23 @@ TEST_F(StoryPresenterTest, CancellingTheSecondHalfKeepsTheChoice) {
     runner_.hold = false;
     ui_->openStory(view_.home.unfinished.at(0).id);
     EXPECT_EQ(view_.page.number, 3);
+}
+
+TEST_F(StoryPresenterTest, TellsWhenAStoryIsDeleted) {
+    std::vector<std::int64_t> deleted;
+    const auto child = repo_.getDefaultChildProfile().value;
+    PresenterOptions options;
+    options.storyDeleted = [&](std::int64_t id) { deleted.push_back(id); };
+    ui_ = std::make_unique<StoryPresenter>(*manager_, repo_, config_, *child, view_, runner_,
+                                           StoryPresenter::Log{}, StoryPresenter::kTimeLimit,
+                                           options);
+    ui_->start();
+    finishAStory();
+    ui_->goHome();
+    ASSERT_FALSE(view_.home.finished.empty());
+    const auto id = view_.home.finished.front().id;
+    ui_->deleteStory(id);
+    EXPECT_EQ(deleted, std::vector<std::int64_t>{id});
 }
 
 TEST_F(StoryPresenterTest, AParentsThemeCanStartAndFinishAStoryAfterItIsDeleted) {

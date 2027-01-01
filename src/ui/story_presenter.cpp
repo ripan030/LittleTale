@@ -1,6 +1,7 @@
 #include "ui/story_presenter.h"
 
 #include <exception>
+#include <regex>
 #include <utility>
 #include <vector>
 
@@ -32,6 +33,13 @@ const char* friendlyMessage(StoryError error) {
 bool worthRetrying(StoryError error) {
     return error == StoryError::GenerationFailed || error == StoryError::Offline ||
            error == StoryError::TooSlow || error == StoryError::RateLimited;
+}
+
+// The page already says "Chapter N:", and the writer sometimes puts it in the title too
+std::string bareTitle(const std::string& title) {
+    static const std::regex number("^\\s*chapter\\s*[0-9]+\\s*(?::|\\.|-|\u2013|\u2014)\\s*(?=\\S)",
+                                   std::regex::icase);
+    return std::regex_replace(title, number, "");
 }
 
 UsageReport usageReport(const std::vector<UsageSum>& sums) {
@@ -69,7 +77,8 @@ StoryPresenter::StoryPresenter(StoryManager& manager,
       child_(std::move(child)), view_(view), runner_(runner), log_(std::move(log)),
       time_limit_(time_limit),
       profile_deleted_(options.profileDeleted),
-      data_deleted_(options.dataDeleted), random_(options.seed) {
+      data_deleted_(options.dataDeleted), story_deleted_(options.storyDeleted),
+      random_(options.seed) {
     if (options.recommender) recommender_.emplace(std::move(*options.recommender));
 }
 
@@ -192,6 +201,7 @@ void StoryPresenter::deleteStory(int64_t story_id) {
     if (screen_ != ScreenId::Home) return;
     const auto removed = repository_.deleteStory(story_id);
     if (!removed.ok) log(removed.message);
+    else if (story_deleted_) story_deleted_(story_id);
     showHomeScreen();
 }
 
@@ -503,8 +513,9 @@ void StoryPresenter::savePlace(std::size_t page) {
 void StoryPresenter::showCurrentPage() {
     savePlace(page_);
     const Chapter& chapter = story_.chapters[page_];
-    view_.showPage({story_.title, chapter.title, chapter.paragraphs, chapter.chapter_number,
-                    page_ > 0, story_.theme_id, 2 * kChaptersPerStage});
+    view_.showPage({story_.title, bareTitle(chapter.title), chapter.paragraphs,
+                    chapter.chapter_number, page_ > 0, story_.theme_id,
+                    2 * kChaptersPerStage});
 }
 
 void StoryPresenter::log(const std::string& line) const {

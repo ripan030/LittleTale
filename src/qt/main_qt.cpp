@@ -12,6 +12,9 @@
 
 #include "app/app_context.h"
 #include "avatar_feature.h"
+#ifdef LITTLETALES_NARRATION
+#include "narration/narration_feature.h"
+#endif
 #include "qt_story_view.h"
 #include "qt_task_runner.h"
 #include "ui/story_presenter.h"
@@ -62,11 +65,34 @@ int main(int argc, char* argv[]) {
         avatarFolderFor(options.db_path),
         // Never with the mock, which is for trying the app out without the network
         !options.use_dummy);
+#ifdef LITTLETALES_NARRATION
+    // Null if its config cannot be used: the app then works without it
+    std::string narrationError;
+    const auto narration = NarrationFeature::standard(
+        narrationFolderFor(options.db_path), options.root_dir, context->repository(),
+        !options.use_dummy, narrationError);
+    if (!narration) log("[Narration off] " + narrationError);
+#endif
     QtTaskRunner runner;
     QtStoryView view;
     PresenterOptions presenting{context->recommender()};
-    presenting.profileDeleted = [&](std::int64_t id) { avatars->service().removePhoto(id); };
-    presenting.dataDeleted = [&] { avatars->service().removeAll(); };
+    presenting.profileDeleted = [&](std::int64_t id) {
+        avatars->service().removePhoto(id);
+#ifdef LITTLETALES_NARRATION
+        if (narration) narration->service().removeChild(id);
+#endif
+    };
+    presenting.dataDeleted = [&] {
+        avatars->service().removeAll();
+#ifdef LITTLETALES_NARRATION
+        if (narration) narration->service().removeAll();
+#endif
+    };
+#ifdef LITTLETALES_NARRATION
+    presenting.storyDeleted = [&](std::int64_t id) {
+        if (narration) narration->service().removeStory(id);
+    };
+#endif
     StoryPresenter presenter(context->manager(), context->repository(), context->config(),
                              ChildProfile{}, view, runner, log,  // Asks who first
                              StoryPresenter::kTimeLimit, presenting);
@@ -85,6 +111,9 @@ int main(int argc, char* argv[]) {
     qmlRegisterSingletonInstance("LittleTales.Backend", 1, 0, "Story", &view);
     qmlRegisterSingletonInstance("LittleTales.Backend", 1, 0, "Avatar", &avatars->view());
     QQmlApplicationEngine engine;
+#ifdef LITTLETALES_NARRATION
+    if (narration) narration->addTo(engine);
+#endif
     engine.addImageProvider("avatar", avatars->makeImageProvider());
     engine.load(QUrl("qrc:/LittleTales/Main.qml"));
     if (engine.rootObjects().isEmpty()) {
@@ -98,6 +127,10 @@ int main(int argc, char* argv[]) {
         for (const auto& profile : profiles.value) ids.push_back(profile.id);
         avatars->service().reconcile(ids);
     }
+
+#ifdef LITTLETALES_NARRATION
+    if (narration) narration->reconcile(context->repository());  // Goes on with what waited
+#endif
 
     // For the build's test: the window loaded, so stop here
     if (app.arguments().contains("--check")) {

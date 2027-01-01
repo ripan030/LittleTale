@@ -182,5 +182,14 @@ Rectangle {
                 }
             }
         }
+
+        // Read and Play, where narration is part of the app
+        Loader {
+            readonly property var story: tile.story
+            Layout.fillWidth: true
+            active: typeof Narration !== "undefined"
+            visible: active
+            source: active ? "narration/StoryButtons.qml" : ""
+        }
     }
 }

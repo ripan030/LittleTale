@@ -570,6 +570,15 @@ TEST_F(QtUiTest, AnUnfinishedStoryCanBeContinuedFromHome) {
     EXPECT_TRUE(shows("Chapter 2: "));
 }
 
+// No narration is registered here, as in a build without it
+TEST_F(QtUiTest, WithoutNarrationATileIsAsItWas) {
+    view_.showHome({"Asha", {}, {{2, "Second", "magical_forest", "2026-12-20T10:00:00Z"}}, {}});
+    settle();
+    EXPECT_NE(button("Second"), nullptr);
+    EXPECT_EQ(button("Read Second"), nullptr);
+    EXPECT_EQ(button("Play Second"), nullptr);
+}
+
 TEST_F(QtUiTest, TheLibraryFillsWideAndSmallWindows) {
     view_.showHome({"Asha", {}, {{2, "Second", "magical_forest", "2026-12-20T10:00:00Z"}},
                     {{1, "A rather long title for the story to continue", "magical_forest",

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.16)
 project(LittleTales VERSION 0.1.0 LANGUAGES CXX)
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
@@ -15,14 +15,17 @@ endif()
 find_package(CURL REQUIRED)
 find_package(SQLite3 REQUIRED)
 # The avatar feature reads and writes pictures with OpenCV and runs its models
-# with ONNX Runtime, the prebuilt one in third_party/
+# with ONNX Runtime, the prebuilt one in third_party/. Its version is the one
+# sherpa-onnx, which narration uses, was built against.
+set(onnxruntime_version 1.28.2)
+set(sherpa_onnx_version 1.13.8)
 find_package(OpenCV REQUIRED COMPONENTS core imgcodecs imgproc)
 set(default_onnxruntime "${CMAKE_CURRENT_SOURCE_DIR}/third_party/onnxruntime")
 set(ONNXRUNTIME_ROOT "${default_onnxruntime}" CACHE PATH "Where ONNX Runtime is unpacked")
 # Fetched while configuring, as the libraries below need it from the start. A
 # copy of your own, named by ONNXRUNTIME_ROOT, is left alone.
 if(ONNXRUNTIME_ROOT STREQUAL default_onnxruntime
-        AND NOT EXISTS "${ONNXRUNTIME_ROOT}/lib/libonnxruntime.so")
+        AND NOT EXISTS "${ONNXRUNTIME_ROOT}/lib/libonnxruntime.so.${onnxruntime_version}")
     message(STATUS "Fetching ONNX Runtime into third_party/")
     execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tools/fetch_onnxruntime.sh"
         RESULT_VARIABLE fetched)
@@ -38,6 +41,32 @@ add_library(onnxruntime SHARED IMPORTED)
 set_target_properties(onnxruntime PROPERTIES
     IMPORTED_LOCATION "${ONNXRUNTIME_LIBRARY}"
     INTERFACE_INCLUDE_DIRECTORIES "${ONNXRUNTIME_ROOT}/include")
+
+# Reading stories aloud. Off, nothing of it is built or fetched.
+option(LITTLETALES_NARRATION "Build story narration" ON)
+if(LITTLETALES_NARRATION)
+    # sherpa-onnx turns text into speech. It runs on the ONNX Runtime above.
+    set(sherpa_onnx_root "${CMAKE_CURRENT_SOURCE_DIR}/third_party/sherpa-onnx")
+    set(sherpa_onnx_fetched "")
+    if(EXISTS "${sherpa_onnx_root}/VERSION")
+        file(STRINGS "${sherpa_onnx_root}/VERSION" sherpa_onnx_fetched)
+    endif()
+    if(NOT sherpa_onnx_fetched STREQUAL sherpa_onnx_version)
+        message(STATUS "Fetching sherpa-onnx into third_party/")
+        execute_process(COMMAND sh "${CMAKE_CURRENT_SOURCE_DIR}/tools/fetch_sherpa_onnx.sh"
+            RESULT_VARIABLE fetched)
+        if(NOT fetched EQUAL 0)
+            message(FATAL_ERROR "sherpa-onnx could not be fetched.")
+        endif()
+    endif()
+    # It looks for ONNX Runtime beside itself, under this name
+    file(CREATE_LINK "${ONNXRUNTIME_LIBRARY}" "${sherpa_onnx_root}/lib/libonnxruntime.so" SYMBOLIC)
+    add_library(sherpa_onnx SHARED IMPORTED)
+    set_target_properties(sherpa_onnx PROPERTIES
+        IMPORTED_LOCATION "${sherpa_onnx_root}/lib/libsherpa-onnx-c-api.so"
+        INTERFACE_INCLUDE_DIRECTORIES "${sherpa_onnx_root}/include"
+        INTERFACE_LINK_LIBRARIES onnxruntime)
+endif()
 
 include(FetchContent)
 
@@ -85,6 +114,27 @@ add_library(littletales_avatar
 target_include_directories(littletales_avatar PUBLIC src)
 target_link_libraries(littletales_avatar PRIVATE
     CURL::libcurl nlohmann_json::nlohmann_json ${OpenCV_LIBS} onnxruntime)
+
+# Narration uses nothing of the rest of the app
+if(LITTLETALES_NARRATION)
+    find_package(Threads REQUIRED)
+    add_library(littletales_narration
+        src/narration/config.cpp
+        src/narration/sentences.cpp
+        src/narration/service.cpp
+        src/narration/store.cpp
+        src/narration/voice_model.cpp
+        src/narration/worker.cpp
+    )
+    target_include_directories(littletales_narration PUBLIC src)
+    target_link_libraries(littletales_narration
+        PRIVATE CURL::libcurl nlohmann_json::nlohmann_json PUBLIC Threads::Threads)
+
+    # The one part of it that needs sherpa-onnx
+    add_library(littletales_narration_sherpa src/narration/sherpa/sherpa_engine.cpp)
+    target_link_libraries(littletales_narration_sherpa
+        PUBLIC littletales_narration PRIVATE sherpa_onnx)
+endif()
 
 add_library(littletales_core
     src/prompt/prompt_builder.cpp
@@ -200,6 +250,32 @@ if(BUILD_TESTING)
     )
 
     gtest_discover_tests(story_tests)
+
+    if(LITTLETALES_NARRATION)
+        # That the two libraries load together, on one ONNX Runtime
+        add_executable(narration_link_tests tests/narration/sherpa_link_test.cpp)
+        target_link_libraries(narration_link_tests PRIVATE sherpa_onnx GTest::gtest_main)
+        gtest_discover_tests(narration_link_tests)
+
+        # Links narration alone, to show that it stands by itself
+        add_executable(narration_tests
+            tests/narration/config_test.cpp
+            tests/narration/sentences_test.cpp
+            tests/narration/service_test.cpp
+            tests/narration/store_test.cpp
+            tests/narration/voice_model_test.cpp
+        )
+        target_link_libraries(narration_tests PRIVATE littletales_narration GTest::gtest_main)
+        target_compile_definitions(narration_tests
+            PRIVATE PROJECT_ROOT_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+        gtest_discover_tests(narration_tests PROPERTIES TIMEOUT 60)
+
+        # Most need the downloaded voice, named by LITTLETALES_TTS_MODEL
+        add_executable(narration_engine_tests tests/narration/engine_test.cpp)
+        target_link_libraries(narration_engine_tests
+            PRIVATE littletales_narration_sherpa GTest::gtest_main)
+        gtest_discover_tests(narration_engine_tests PROPERTIES TIMEOUT 300)
+    endif()
 
     # Links the avatar feature alone, to show that it stands by itself
     add_executable(avatar_tests

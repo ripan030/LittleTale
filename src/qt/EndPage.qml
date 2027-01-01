@@ -40,6 +40,14 @@ PageFrame {
             }
         }
     }
+    // "Listen to this one later?", where narration is part of the app
+    Loader {
+        readonly property var story: Story.storyId
+        Layout.fillWidth: true
+        active: typeof Narration !== "undefined"
+        visible: active && item !== null && item.asked
+        source: active ? "narration/EndQuestion.qml" : ""
+    }
     BigButton {
         Layout.alignment: Qt.AlignHCenter
         text: "Home"

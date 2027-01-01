@@ -61,7 +61,7 @@ These steps are for Ubuntu 24.04 on x86-64.
 Install the packages:
 
 ```bash
-sudo apt install build-essential cmake git libcurl4-openssl-dev libsqlite3-dev libopencv-dev qt6-base-dev qt6-declarative-dev libqt6svg6 qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-dialogs
+sudo apt install build-essential cmake git libcurl4-openssl-dev libsqlite3-dev libopencv-dev qt6-base-dev qt6-declarative-dev qt6-multimedia-dev libqt6svg6 qml6-module-qtquick qml6-module-qtquick-window qml6-module-qtquick-controls qml6-module-qtquick-templates qml6-module-qtquick-layouts qml6-module-qtqml-workerscript qml6-module-qtquick-dialogs
 ```
 
 Build, in the project folder. This needs the internet:
@@ -100,6 +100,16 @@ A parent may add a child's photo, in the profile or in Settings. This is optiona
 - The middle square of the photo is used unless you move the circle with **Adjust**.
 - Deleting the photo, the profile or all data removes the pictures.
 
+### Listening to a story
+
+A finished story can be read aloud. At its end, or with **Play** in the library, pick a tone: Cheerful, Warm or Bedtime. The audio is made in the background, and **Play** turns yellow when it is ready. On an older laptop a story takes about two minutes.
+
+- While it reads, the sentence being spoken is highlighted and the text scrolls to keep it in view. Audio made by an earlier version plays without this.
+- The first time, the app asks before downloading the voice, about 350 MB. About 800 MB of disk space is needed to unpack it.
+- The voice runs on your computer. Story text is not sent anywhere to be read.
+- The audio stays in a `narration` folder beside the saved stories. Deleting the story, the profile or all data removes it.
+- To build the app without narration, add `-DLITTLETALES_NARRATION=OFF` to the first `cmake` command.
+
 ## 🚀 Project Status
 
 LittleTales is a hobby project, for use at home, with a parent reading the stories aloud. Stories are in English. Status on 1 January 2027:
@@ -111,6 +121,7 @@ LittleTales is a hobby project, for use at home, with a parent reading the stori
 - Four-chapter stories with one choice, saved in a library to read again.
 - Ratings, and a suggested story idea on Home.
 - Photo avatars in five styles.
+- Finished stories read aloud, in three tones.
 - Token usage and estimated cost, for each story and in Settings.
 - Each story is planned first, then checked by a Gemini decision model and rewritten if needed, up to three drafts. The writer is told about the child's earlier stories so that plots are not repeated.
 
@@ -118,7 +129,6 @@ LittleTales is a hobby project, for use at home, with a parent reading the stori
 
 - Suggestions have not yet been tried over weeks of real use.
 - Possibly later: stories written each day without being asked for.
-- Narration with saved audio. It may not be needed while a parent reads aloud.
 - What to show when the decision model is unavailable. Today the story is shown unchecked.
 
 **Known limit**
@@ -129,7 +139,6 @@ LittleTales is a hobby project, for use at home, with a parent reading the stori
 
 The long-term vision includes:
 
-- Natural voice narration.
 - Recurring characters and story collections.
 - Personalized illustrations.
 - More imaginative storytelling experiences.

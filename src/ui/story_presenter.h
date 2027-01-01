@@ -29,6 +29,7 @@ struct PresenterOptions {
     // Told of what was deleted, for whatever else is kept of a child
     std::function<void(std::int64_t)> profileDeleted{};
     std::function<void()> dataDeleted{};
+    std::function<void(std::int64_t)> storyDeleted{};
 };
 
 // Runs the screen flow. Actions that the current screen does not offer are
@@ -106,6 +107,7 @@ private:
     const std::chrono::milliseconds time_limit_;
     const std::function<void(std::int64_t)> profile_deleted_;
     const std::function<void()> data_deleted_;
+    const std::function<void(std::int64_t)> story_deleted_;
     // For the work in progress; empty when there is none
     std::shared_ptr<RequestControl> control_;
     bool new_story_ = false;

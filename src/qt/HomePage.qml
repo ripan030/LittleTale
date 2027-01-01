@@ -1,4 +1,5 @@
 import QtQuick
+import LittleTales.Backend
 
 // The library and, behind "New story" and the gear, the themes and Settings. Which of these is showing is
 // only layout, so it is kept here: to the presenter both are Home.
@@ -10,8 +11,19 @@ Item {
         id: pages
         anchors.fill: parent
         focus: true
-        source: home.section === "themes" ? "NewStoryPage.qml"
+        enabled: !narration.active  // Nor may the keyboard reach it
+        source: typeof Narration !== "undefined" && Narration.listening !== 0
+                ? "narration/ListeningPage.qml"
+                : home.section === "themes" ? "NewStoryPage.qml"
                 : home.section === "settings" ? "SettingsPage.qml" : "LibraryPage.qml"
+    }
+    // Its questions, where narration is part of the app
+    Loader {
+        id: narration
+        anchors.fill: parent
+        active: typeof Narration !== "undefined"
+                && (Narration.choosing !== 0 || Narration.askingDownload)
+        source: active ? "narration/Dialogs.qml" : ""
     }
     // Both pages ask to move with `open`
     Connections {

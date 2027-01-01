@@ -1,0 +1,12 @@
+{
+  "default_tone": "cheerful",
+  "tones": [
+    { "id": "cheerful", "label": "Cheerful", "description": "Lively", "speaker_id": 2 },
+    { "id": "warm", "label": "Warm", "description": "Calm", "speaker_id": 3 },
+    { "id": "bedtime", "label": "Bedtime", "description": "Soft and slow", "speaker_id": 6 }
+  ],
+  "speed": 0.9,
+  "silence_scale": 0.2,
+  "paragraph_pause_seconds": 0.4,
+  "threads": 2
+}

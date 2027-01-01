@@ -8,6 +8,8 @@ EnterButton {
     property bool quiet: false
     property bool compact: false  // For short windows
     property bool iconAfter: false  // For buttons that lead onwards
+    // The colour of the words and icon
+    property color ink: quiet ? AppStyle.text : AppStyle.accentText
     font.pixelSize: AppStyle.textSize
     padding: compact ? 8 : 20
     leftPadding: 12
@@ -46,7 +48,7 @@ EnterButton {
             height: parent.height
             text: button.text
             font: button.font
-            color: button.quiet ? AppStyle.text : AppStyle.accentText
+            color: button.ink
             wrapMode: Text.WordWrap  // Never splits a word
             verticalAlignment: Text.AlignVCenter
         }

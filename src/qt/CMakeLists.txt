@@ -14,6 +14,34 @@ target_include_directories(littletales_qt_view PUBLIC ${CMAKE_CURRENT_SOURCE_DIR
 target_link_libraries(littletales_qt_view
     PUBLIC littletales_ui littletales_avatar Qt6::Core Qt6::Gui Qt6::Quick)
 
+# Narration's parts of the window, if it is built
+set(narration_qml "")
+set(narration_resources "")
+if(LITTLETALES_NARRATION)
+    find_package(Qt6 6.4 REQUIRED COMPONENTS Multimedia)
+    add_library(littletales_qt_narration STATIC
+        narration/audio_player.cpp narration/audio_player.h
+        narration/qt_narration_view.cpp narration/qt_narration_view.h
+        narration/narration_feature.cpp narration/narration_feature.h
+    )
+    target_include_directories(littletales_qt_narration PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+    target_link_libraries(littletales_qt_narration
+        PUBLIC littletales_narration littletales_core Qt6::Core Qt6::Qml
+        PRIVATE littletales_narration_sherpa Qt6::Multimedia)
+    set(narration_qml narration/Dialogs.qml narration/EndQuestion.qml narration/ListeningPage.qml
+        narration/SpokenParagraph.qml narration/SpokenText.qml
+        narration/StoryButtons.qml)
+    set(narration_resources
+        narration/icons/clock.svg
+        narration/icons/play.svg
+        narration/icons/sound.svg
+        narration/icons/speaker.svg
+        narration/icons/warning.svg
+        narration/sounds/bedtime.wav
+        narration/sounds/cheerful.wav
+        narration/sounds/warm.wav)
+endif()
+
 # The QML pages, compiled into a library that the program and its tests share
 set_source_files_properties(AppStyle.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_library(littletales_qt_ui STATIC)
@@ -58,7 +86,9 @@ qt_add_qml_module(littletales_qt_ui
         StoryText.qml
         UsageDialog.qml
         UsageTable.qml
+        ${narration_qml}
     RESOURCES
+        ${narration_resources}
         fonts/Baloo2.ttf
         fonts/OFL.txt
         scenes/leaf.svg
@@ -126,6 +156,10 @@ target_link_libraries(littletales_qt
 )
 
 target_compile_definitions(littletales_qt PRIVATE LITTLETALES_VERSION="${PROJECT_VERSION}")
+if(LITTLETALES_NARRATION)
+    target_link_libraries(littletales_qt PRIVATE littletales_qt_narration)
+    target_compile_definitions(littletales_qt PRIVATE LITTLETALES_NARRATION)
+endif()
 
 # Next to the console program
 set_target_properties(littletales_qt PROPERTIES RUNTIME_OUTPUT_DIRECTORY ${PROJECT_BINARY_DIR})
@@ -159,4 +193,20 @@ if(BUILD_TESTING)
         PRIVATE littletales_app littletales_qt_view littletales_qt_uiplugin littletales_qt_ui
                 GTest::gtest)
     gtest_discover_tests(avatar_qt_tests PROPERTIES TIMEOUT 30)
+
+    # Narration's screens, over a fake voice
+    if(LITTLETALES_NARRATION)
+        add_executable(narration_ui_tests ${PROJECT_SOURCE_DIR}/tests/narration/narration_ui_test.cpp)
+        # Away from the module's files on disk, which the program does not have
+        # beside it: the screens must load from what is built in, as they do there
+        set_target_properties(narration_ui_tests PROPERTIES
+            RUNTIME_OUTPUT_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/narration_ui)
+        target_include_directories(narration_ui_tests PRIVATE ${PROJECT_SOURCE_DIR}/tests)
+        target_compile_definitions(narration_ui_tests
+            PRIVATE PROJECT_ROOT_DIR="${PROJECT_SOURCE_DIR}")
+        target_link_libraries(narration_ui_tests
+            PRIVATE littletales_app littletales_qt_view littletales_qt_narration
+                    littletales_qt_uiplugin littletales_qt_ui Qt6::Multimedia GTest::gtest)
+        gtest_discover_tests(narration_ui_tests PROPERTIES TIMEOUT 60)
+    endif()
 endif()
