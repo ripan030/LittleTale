@@ -1,4 +1,4 @@
-name: Publish README to dev.to
+name: Publish posts to dev.to
 
 on:
   push:
@@ -23,19 +23,15 @@ jobs:
         with:
           persist-credentials: false
 
-      # The front matter comes from posts/, the text from README.md. The post's
-      # ID is looked up by title, so that an existing post is updated.
-      - name: Build the post from the README
+      # Every Markdown file in posts/ with a title is a post. Each one's ID is
+      # looked up by that title, so that an existing post is updated. The text of
+      # littletales.md is taken from README.md.
+      - name: Prepare the posts
         env:
           DEVTO_TOKEN: ${{ secrets.DEVTO_TOKEN }}
         run: |
           python3 - <<'PY'
-          import json, os, pathlib, re, urllib.request
-
-          post = pathlib.Path("posts/littletales.md")
-          header = post.read_text().split("---\n")[1]
-          header = re.sub(r"(?m)^(id|date):.*\n", "", header)
-          title = re.search(r"(?m)^title: *(.+?) *$", header).group(1)
+          import json, os, pathlib, re, urllib.request, yaml
 
           request = urllib.request.Request(
               "https://dev.to/api/articles/me/all?per_page=1000",
@@ -43,19 +39,39 @@ jobs:
                        "accept": "application/vnd.forem.api-v1+json",
                        "user-agent": "readme-sync"})
           with urllib.request.urlopen(request, timeout=30) as response:
-              ids = [a["id"] for a in json.load(response) if a["title"].strip() == title]
-          if len(ids) > 1:
-              raise SystemExit(f"{len(ids)} posts on dev.to are titled {title!r}. Keep one.")
-          if ids:
-              header += f"id: {ids[0]}\n"
+              articles = json.load(response)
 
-          # The title is shown by dev.to, so the README's own heading is left out
-          body = re.sub(r"\A# .*\n", "", pathlib.Path("README.md").read_text())
-          post.write_text(f"---\n{header}---\n{body}")
-          print("Updating post %d" % ids[0] if ids else "Creating a new post")
+          titles = {}
+          for post in sorted(pathlib.Path("posts").rglob("*.md")):
+              front = re.match(r"---\n(.*?\n)---\n(.*)\Z", post.read_text(), re.S)
+              title = front and (yaml.safe_load(front[1]) or {}).get("title")
+              if not title:
+                  print(f"{post}: no title, so not published")
+                  continue
+              title = str(title).strip()
+              if title in titles:
+                  raise SystemExit(f"{post} and {titles[title]} have the same title.")
+              titles[title] = post
+
+              ids = [a["id"] for a in articles if a["title"].strip() == title]
+              if len(ids) > 1:
+                  raise SystemExit(f"{len(ids)} posts on dev.to are titled {title!r}. Keep one.")
+
+              header = re.sub(r"(?m)^(id|date):.*\n", "", front[1])
+              body = front[2]
+              if post == pathlib.Path("posts/littletales.md"):
+                  # dev.to shows the title, so the README's own heading is left out
+                  body = re.sub(r"\A# .*\n", "", pathlib.Path("README.md").read_text())
+                  # For readers on dev.to, where the code is
+                  body = ("\nSource code: https://github.com/ripan030/LittleTale\n"
+                          + body)
+              if ids:
+                  header += f"id: {ids[0]}\n"
+              post.write_text(f"---\n{header}---\n{body}")
+              print(f"{post}: " + (f"existing post {ids[0]}" if ids else "new post"))
           PY
 
-      # The action commits the post's ID and pushes. Send that push to a
+      # The action commits each post's ID and pushes. Send that push to a
       # throwaway copy, so that the repository is left as it is.
       - name: Keep the action from changing the repository
         run: |
@@ -68,6 +84,6 @@ jobs:
         with:
           devto_key: ${{ secrets.DEVTO_TOKEN }}
           github_token: ${{ github.token }}
-          files: posts/littletales.md
+          files: 'posts/**/*.md'
           branch: master
           dry_run: false
