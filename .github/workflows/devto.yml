@@ -1,0 +1,73 @@
+name: Publish README to dev.to
+
+on:
+  push:
+    branches: [master]
+    paths: [README.md, 'posts/**', .github/workflows/devto.yml]
+  workflow_dispatch:
+
+# The repository is only read. Nothing is committed back.
+permissions:
+  contents: read
+
+# One run at a time, so that two runs cannot both create the post
+concurrency:
+  group: devto
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      # The front matter comes from posts/, the text from README.md. The post's
+      # ID is looked up by title, so that an existing post is updated.
+      - name: Build the post from the README
+        env:
+          DEVTO_TOKEN: ${{ secrets.DEVTO_TOKEN }}
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib, re, urllib.request
+
+          post = pathlib.Path("posts/littletales.md")
+          header = post.read_text().split("---\n")[1]
+          header = re.sub(r"(?m)^(id|date):.*\n", "", header)
+          title = re.search(r"(?m)^title: *(.+?) *$", header).group(1)
+
+          request = urllib.request.Request(
+              "https://dev.to/api/articles/me/all?per_page=1000",
+              headers={"api-key": os.environ["DEVTO_TOKEN"],
+                       "accept": "application/vnd.forem.api-v1+json",
+                       "user-agent": "readme-sync"})
+          with urllib.request.urlopen(request, timeout=30) as response:
+              ids = [a["id"] for a in json.load(response) if a["title"].strip() == title]
+          if len(ids) > 1:
+              raise SystemExit(f"{len(ids)} posts on dev.to are titled {title!r}. Keep one.")
+          if ids:
+              header += f"id: {ids[0]}\n"
+
+          # The title is shown by dev.to, so the README's own heading is left out
+          body = re.sub(r"\A# .*\n", "", pathlib.Path("README.md").read_text())
+          post.write_text(f"---\n{header}---\n{body}")
+          print("Updating post %d" % ids[0] if ids else "Creating a new post")
+          PY
+
+      # The action commits the post's ID and pushes. Send that push to a
+      # throwaway copy, so that the repository is left as it is.
+      - name: Keep the action from changing the repository
+        run: |
+          git clone --quiet --bare . "$RUNNER_TEMP/discard.git"
+          git config "url.$RUNNER_TEMP/discard.git.insteadOf" \
+            "https://${{ github.token }}@github.com/${{ github.repository }}.git"
+
+      - name: Publish
+        uses: sinedied/publish-devto@4c6f107b77261e49cb42e77c58fc05df4652ec76 # v2.1.0
+        with:
+          devto_key: ${{ secrets.DEVTO_TOKEN }}
+          github_token: ${{ github.token }}
+          files: posts/littletales.md
+          branch: master
+          dry_run: false
