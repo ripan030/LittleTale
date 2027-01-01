@@ -2,7 +2,7 @@
 title: LittleTales - stories where your child is the hero
 description: A hobby app that writes personalised, interactive stories for young children.
 tags: cpp, qt, ai, showdev
-published: false
+published: true
 ---
 
 **Every child deserves to be the hero of their own story.**
