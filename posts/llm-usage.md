@@ -3,7 +3,7 @@ title: Talking to an AI model, one story in two parts
 description: How LittleTales asks an AI model for structured, coherent stories, explained without code.
 tags: ai, llm, architecture, beginners
 series: LittleTale
-published: false
+published: true
 ---
 
 In the [previous post](https://dev.to/ripan030/how-littletales-writes-a-bedtime-story-53ec), we saw how LittleTales plans, checks and rewrites a bedtime story. This post looks closer at the conversation with the AI model itself: what the app asks for, and what it sends.
