@@ -6,6 +6,8 @@
 #include <QGuiApplication>
 #include <QKeyEvent>
 #include <QWheelEvent>
+#include <QAudioDevice>
+#include <QMediaDevices>
 #include <QMediaPlayer>
 #include <QQmlApplicationEngine>
 #include <QQmlError>
@@ -411,6 +413,7 @@ TEST_F(NarrationUiTest, HearPlaysThatTonesSampleAndEscapeLeaves) {
 // Qt Multimedia itself, muted and set up as the app's player is. It needs an
 // output and play(): loading alone fails with the GStreamer backend.
 TEST_F(NarrationUiTest, QtMultimediaPlaysTheSamples) {
+    if (QMediaDevices::audioOutputs().isEmpty()) GTEST_SKIP() << "No audio output";
     for (const char* tone : {"cheerful", "warm", "bedtime"}) {
         QAudioOutput output;
         output.setVolume(0);
@@ -427,6 +430,7 @@ TEST_F(NarrationUiTest, QtMultimediaPlaysTheSamples) {
 // Chapters follow one another only if the real player says when one ends. The
 // file is silent.
 TEST_F(NarrationUiTest, TheRealPlayerSaysWhenASoundEndsOrCannotBePlayed) {
+    if (QMediaDevices::audioOutputs().isEmpty()) GTEST_SKIP() << "No audio output";
     const QString file = QString::fromStdString(folder_.path()) + "/silence.wav";
     writeSilence(file, 0.5);
     const auto player = makeAudioPlayer();
@@ -719,6 +723,7 @@ TEST_F(NarrationUiTest, AudioWithoutTimesPlaysWithoutHighlight) {
 // The real player, as far as it can be checked without hearing it: how often it
 // says where it is, on a silent file
 TEST_F(NarrationUiTest, TheRealPlayerReportsItsPositionOftenEnough) {
+    if (QMediaDevices::audioOutputs().isEmpty()) GTEST_SKIP() << "No audio output";
     const QString file = QString::fromStdString(folder_.path()) + "/silence.wav";
     writeSilence(file, 2);
     const auto player = makeAudioPlayer();
