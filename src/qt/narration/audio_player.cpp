@@ -1,6 +1,8 @@
 #include "narration/audio_player.h"
 
+#include <QAudioDevice>
 #include <QAudioOutput>
+#include <QMediaDevices>
 #include <QMediaPlayer>
 
 namespace littletales {
@@ -24,14 +26,28 @@ public:
     }
     void play(const QUrl& sound) override {
         player_.stop();
+        if (!hasOutput()) {
+            reportNoOutput();
+            return;
+        }
         player_.setSource(sound);
         player_.play();
     }
     void stop() override { player_.stop(); }
     void pause() override { player_.pause(); }
-    void resume() override { player_.play(); }
+    void resume() override {
+        if (hasOutput()) player_.play();
+        else reportNoOutput();
+    }
 
 private:
+    // Qt 6.4's FFmpeg backend crashes if it plays with nowhere to send sound
+    static bool hasOutput() { return !QMediaDevices::audioOutputs().isEmpty(); }
+    void reportNoOutput() {
+        QMetaObject::invokeMethod(&player_, [this] { if (failed) failed(); },
+                                  Qt::QueuedConnection);
+    }
+
     QAudioOutput output_;
     QMediaPlayer player_;
 };

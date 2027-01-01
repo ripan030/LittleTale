@@ -720,6 +720,18 @@ TEST_F(NarrationUiTest, AudioWithoutTimesPlaysWithoutHighlight) {
     EXPECT_TRUE(player_->playing);
 }
 
+TEST_F(NarrationUiTest, TheRealPlayerReportsAFailureWhenThereIsNoOutput) {
+    if (!QMediaDevices::audioOutputs().isEmpty()) GTEST_SKIP() << "There is an audio output";
+    const QString file = QString::fromStdString(folder_.path()) + "/silence.wav";
+    writeSilence(file, 0.5);
+    const auto player = makeAudioPlayer();
+    int failed = 0;
+    player->failed = [&] { ++failed; };
+    player->play(QUrl::fromLocalFile(file));
+    EXPECT_EQ(failed, 0);  // Never from inside the call
+    EXPECT_TRUE(until([&] { return failed == 1; }));
+}
+
 // The real player, as far as it can be checked without hearing it: how often it
 // says where it is, on a silent file
 TEST_F(NarrationUiTest, TheRealPlayerReportsItsPositionOftenEnough) {
